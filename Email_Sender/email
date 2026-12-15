@@ -1,0 +1,58 @@
+import os
+import smtplib
+from email.message import EmailMessage
+from pathlib import Path
+from dotenv import load_dotenv
+from contacts import business_contacts
+
+# Find the settings and reports in the same folder as this script.
+folder = Path(__file__).resolve().parent
+load_dotenv(folder / ".env")
+
+from_email = os.getenv("from_email")
+appsw = os.getenv("appsw")
+
+if not from_email or not appsw:
+    raise SystemExit("Check that .env contains both from_email and appsw.")
+
+appsw = appsw.replace(" ", "")
+
+# Check every report before sending the first email.
+for contact in business_contacts:
+    report = folder / contact["report"]
+    if not report.is_file():
+        raise SystemExit(f"Missing report for {contact['name']}: {report.name}")
+
+try:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
+        server.login(from_email, appsw)
+
+        for contact in business_contacts:
+            message = EmailMessage()
+            message["From"] = from_email
+            message["To"] = contact["email"]
+            message["Subject"] = f"{contact['project']} Status Update"
+            message.set_content(f"""Hello {contact['name']},
+
+Could you send me a status update on {contact['project']}?
+
+We are on track to meet our deadlines. Please let me know how you are
+addressing the known issue ({contact['known_issue']}) and whether it
+could affect the schedule.
+
+Please also share your feedback on the attached report.
+""")
+
+            pdf = (folder / contact["report"]).read_bytes()
+            message.add_attachment(pdf, maintype="application", subtype="pdf",
+                                   filename=contact["report"])
+
+            server.send_message(message)
+            print("Email sent successfully!", contact["name"])
+
+except smtplib.SMTPAuthenticationError:
+    print("Gmail rejected the login. Check your email and app password in .env.")
+except smtplib.SMTPRecipientsRefused:
+    print("Gmail rejected the recipient:", contact["email"])
+except OSError as error:
+    print("The script stopped. Check the connection and report files.", error)
