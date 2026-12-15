@@ -1,10 +1,6 @@
 # Python-Automated-Email-Sender
 A Python script that automates personalized emails and PDF attachments using Gmail SMTP.
 
-# Automated Email Sender
-
-I built this Python script to request project updates from multiple people without writing each email by hand. Each person gets a separate message with their name, project, known issue, and PDF report.
-
 # Example
 
 The first entry in `contacts.py` produces this email.
